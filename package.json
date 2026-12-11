@@ -1,0 +1,27 @@
+{
+  "name": "sees-reader",
+  "version": "0.1.0",
+  "private": true,
+  "description": "网页版阅读器内核：位置模型、分页排版、划线引擎。零平台依赖，四端共用。",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @sees/web",
+    "build": "npm run build -w @sees/reader && npm run build -w @sees/web",
+    "test": "npm run test -w @sees/reader",
+    "typecheck": "npm run typecheck -w @sees/reader && npm run typecheck -w @sees/web",
+    "verify": "node scripts/verify.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "jsdom": "^26.1.0",
+    "playwright": "^1.56.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^3.2.7"
+  }
+}

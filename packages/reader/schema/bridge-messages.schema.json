@@ -1,0 +1,481 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sees.dev/schema/bridge-messages.schema.json",
+  "title": "sees-reader 桥接契约",
+  "description": "书页内核与外壳之间的消息结构。由 scripts/emit-schema.mjs 从 bridge.ts 的消息表生成，请勿手改。",
+  "x-contract-version": 1,
+  "$defs": {
+    "Point": {
+      "type": "object",
+      "required": [
+        "s",
+        "o"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "o": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Anchor": {
+      "type": "object",
+      "required": [
+        "s",
+        "o",
+        "dy"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "o": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dy": {
+          "type": "number"
+        }
+      }
+    },
+    "Rect": {
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "w": {
+          "type": "number"
+        },
+        "h": {
+          "type": "number"
+        }
+      }
+    },
+    "MarkStyle": {
+      "type": "string",
+      "enum": [
+        "yellow",
+        "blue",
+        "pink",
+        "underline",
+        "dotted",
+        "wave"
+      ]
+    },
+    "Mark": {
+      "type": "object",
+      "required": [
+        "id",
+        "start",
+        "end",
+        "style",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "start": {
+          "$ref": "#/$defs/Point"
+        },
+        "end": {
+          "$ref": "#/$defs/Point"
+        },
+        "style": {
+          "$ref": "#/$defs/MarkStyle"
+        },
+        "note": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "number"
+        }
+      }
+    },
+    "Settings": {
+      "type": "object",
+      "required": [
+        "paper",
+        "font",
+        "size",
+        "lineHeight",
+        "paraGap",
+        "indent",
+        "justify",
+        "cols",
+        "mode",
+        "padX",
+        "padY",
+        "maxColW"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "paper": {
+          "type": "string",
+          "enum": [
+            "plain",
+            "paper",
+            "reed",
+            "lead",
+            "night",
+            "dark"
+          ]
+        },
+        "font": {
+          "type": "string",
+          "enum": [
+            "serif",
+            "kai",
+            "sans"
+          ]
+        },
+        "size": {
+          "type": "number"
+        },
+        "lineHeight": {
+          "type": "number"
+        },
+        "paraGap": {
+          "type": "number"
+        },
+        "indent": {
+          "type": "number"
+        },
+        "justify": {
+          "type": "boolean"
+        },
+        "cols": {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "paginated",
+            "scrolled"
+          ]
+        },
+        "padX": {
+          "type": "number"
+        },
+        "padY": {
+          "type": "number"
+        },
+        "maxColW": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  "properties": {
+    "host": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "html",
+            "marks",
+            "settings",
+            "progress"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "init"
+            },
+            "html": {
+              "type": "string"
+            },
+            "marks": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Mark"
+              }
+            },
+            "settings": {
+              "$ref": "#/$defs/Settings"
+            },
+            "progress": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/Anchor"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "marks"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "setMarks"
+            },
+            "marks": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Mark"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "settings"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "setSettings"
+            },
+            "settings": {
+              "$ref": "#/$defs/Settings"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "progress"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "setProgress"
+            },
+            "progress": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/Anchor"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "ping"
+            }
+          }
+        }
+      ]
+    },
+    "reader": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "ready"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "anchor"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "progress"
+            },
+            "anchor": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/Anchor"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "marks"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "marksChanged"
+            },
+            "marks": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Mark"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "settings"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "settingsChanged"
+            },
+            "settings": {
+              "$ref": "#/$defs/Settings"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "has",
+            "text",
+            "start",
+            "end",
+            "rect"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "selection"
+            },
+            "has": {
+              "type": "boolean"
+            },
+            "text": {
+              "type": "string"
+            },
+            "start": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/Point"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "end": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/Point"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "rect": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/Rect"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "id",
+            "rect"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "markTapped"
+            },
+            "id": {
+              "type": "string"
+            },
+            "rect": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/Rect"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "message"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "error"
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

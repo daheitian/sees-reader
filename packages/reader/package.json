@@ -1,0 +1,27 @@
+{
+  "name": "@sees/reader",
+  "version": "0.1.0",
+  "description": "书页内核：位置模型、分页排版、划线引擎。零平台依赖。",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./reader.css": "./src/reader.css"
+  },
+  "files": [
+    "dist",
+    "src/reader.css"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  }
+}

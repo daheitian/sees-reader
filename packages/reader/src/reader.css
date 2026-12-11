@@ -1,0 +1,346 @@
+/*
+ * 书页内核样式。
+ *
+ * 三条硬规则：
+ *   1. 书籍正文 DOM 永不被改写 —— 划线、搜索、选区全部走叠加层。
+ *   2. 用户设置用 :where() 压到最低优先级 —— 出版方任何带类名的样式都能覆盖它，
+ *      居中标题、诗行、题跋不会被压平。
+ *   3. 分页几何完全由 CSS 变量驱动 —— 换字号/纸张/栏数只改变量，不重建 DOM。
+ */
+
+html {
+  height: 100%;
+  box-sizing: border-box;
+  background: var(--yy-bg);
+  color: var(--yy-fg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+
+body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+}
+
+yy-content {
+  display: block;
+  position: relative;
+  z-index: 0;
+  font-family: var(--yy-font);
+  font-size: var(--yy-size);
+  line-height: var(--yy-lh);
+  color: var(--yy-fg);
+  word-break: normal;
+  overflow-wrap: break-word;
+  line-break: strict;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ── 分页模式 ───────────────────────────────────────────────────────
+   <html> 是横向滚动容器。<yy-content> 左偏移 = inset，列居中。
+   列宽 colW + 列距 gap 恒等于槽宽 W/cols，所以第 p 页起始于 scrollLeft = p·W。 */
+html[data-yy-mode='paginated'] {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: var(--yy-pad-y) 0;
+  scrollbar-width: none;
+}
+html[data-yy-mode='paginated']::-webkit-scrollbar {
+  display: none;
+}
+html[data-yy-mode='paginated'] yy-content {
+  margin-left: var(--yy-inset);
+  width: calc(var(--yy-cols) * var(--yy-col-w) + (var(--yy-cols) - 1) * var(--yy-col-gap));
+  height: 100%;
+  column-width: var(--yy-col-w);
+  column-gap: var(--yy-col-gap);
+  column-fill: auto;
+}
+
+/* ── 滚动模式 ─────────────────────────────────────────────────────── */
+html[data-yy-mode='scrolled'] {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+html[data-yy-mode='scrolled'] yy-content {
+  max-width: var(--yy-col-w);
+  margin: 0 auto;
+  padding: var(--yy-pad-y) var(--yy-pad-x);
+}
+
+/* ── 叠加层 ───────────────────────────────────────────────────────── */
+yy-pages,
+yy-under,
+yy-over {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+yy-pages {
+  height: 1px;
+  z-index: -2;
+}
+yy-under {
+  width: 0;
+  height: 0;
+  z-index: -1;
+}
+yy-over {
+  width: 0;
+  height: 0;
+  z-index: 2;
+}
+
+/* 句子片段：纯标记，不参与排版 */
+.s {
+  /* 故意留空 */
+}
+
+/* 标点挤压：靠内联 margin-right 生效 */
+.yy-pz {
+  /* 故意留空 */
+}
+
+/* ── 底色块（underlay） ───────────────────────────────────────────── */
+.yy-fill {
+  position: absolute;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.yy-fill[data-style='yellow'] {
+  background: var(--yy-mark-yellow);
+}
+.yy-fill[data-style='blue'] {
+  background: var(--yy-mark-blue);
+}
+.yy-fill[data-style='pink'] {
+  background: var(--yy-mark-pink);
+}
+.yy-fill[data-style='selection'] {
+  background: var(--yy-sel);
+}
+.yy-fill[data-style='search'] {
+  background: rgba(245, 190, 70, 0.55);
+  border-radius: 2px;
+}
+.yy-fill.yy-active {
+  outline: 1.5px solid var(--yy-mark-active);
+  outline-offset: 1px;
+}
+
+/* ── 装饰线（overlay） ───────────────────────────────────────────── */
+yy-over g path {
+  stroke: var(--yy-mark-line);
+}
+yy-over g.yy-active path {
+  stroke: var(--yy-mark-active);
+}
+
+::selection {
+  background: var(--yy-sel);
+}
+
+/* ── 正文排版：最低优先级，出版方样式随时覆盖 ─────────────────────── */
+:where(yy-content) :where(p, li, dd, dt, figcaption, blockquote p) {
+  font-family: var(--yy-font);
+  font-size: var(--yy-size);
+  line-height: var(--yy-lh);
+  color: var(--yy-fg);
+  margin-block: var(--yy-para-gap);
+  text-align: var(--yy-align);
+  text-justify: inter-character;
+}
+:where(yy-content) :where(p) {
+  text-indent: var(--yy-indent);
+}
+:where(yy-content) :where(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--yy-font);
+  color: var(--yy-fg);
+  line-height: 1.4;
+  text-indent: 0;
+  break-after: avoid;
+  font-weight: 500;
+}
+:where(yy-content) :where(h1) {
+  font-size: calc(var(--yy-size) * 1.6);
+  margin-block: 1.2em 0.8em;
+}
+:where(yy-content) :where(h2) {
+  font-size: calc(var(--yy-size) * 1.35);
+  margin-block: 1.4em 0.7em;
+}
+:where(yy-content) :where(h3) {
+  font-size: calc(var(--yy-size) * 1.15);
+  margin-block: 1.2em 0.6em;
+}
+:where(yy-content) :where(blockquote) {
+  margin-inline: 1.5em;
+  color: var(--yy-muted);
+  border-inline-start: 2px solid var(--yy-rule);
+  padding-inline-start: 1em;
+}
+:where(yy-content) :where(img, svg, video) {
+  max-width: 100%;
+  height: auto;
+}
+:where(yy-content) :where(hr) {
+  border: 0;
+  border-top: 1px solid var(--yy-rule);
+  margin-block: 1.5em;
+}
+:where(yy-content) :where(a) {
+  color: var(--yy-link);
+  text-underline-offset: 0.2em;
+}
+:where(yy-content) :where(code, pre) {
+  font-family: var(--yy-mono);
+  font-size: 0.9em;
+}
+:where(yy-content) :where(pre) {
+  white-space: pre-wrap;
+  background: var(--yy-code-bg);
+  padding: 0.8em 1em;
+  border-radius: 6px;
+  overflow-x: auto;
+}
+:where(yy-content) :where(ruby rt) {
+  font-size: 0.5em;
+  color: var(--yy-muted);
+}
+:where(yy-content) :where(sup) {
+  font-size: 0.65em;
+  vertical-align: super;
+  color: var(--yy-muted);
+}
+:where(yy-content) :where(table) {
+  width: 100%;
+  border-collapse: collapse;
+}
+:where(yy-content) :where(th, td) {
+  border: 1px solid var(--yy-rule);
+  padding: 0.4em 0.6em;
+  text-align: start;
+}
+
+/* 渐进增强：新内核自带的标点间距修剪 */
+@supports (text-spacing-trim: space-first) {
+  yy-content {
+    text-spacing-trim: space-first;
+  }
+}
+
+/* ── 纸张 ─────────────────────────────────────────────────────────── */
+html[data-yy-paper='plain'] {
+  --yy-bg: #ffffff;
+  --yy-fg: #1c1c1e;
+  --yy-muted: #6b6b70;
+  --yy-rule: #e3e3e6;
+  --yy-link: #185fa5;
+  --yy-code-bg: #f4f4f6;
+  --yy-sel: rgba(55, 138, 221, 0.22);
+  --yy-mark-yellow: rgba(255, 206, 84, 0.55);
+  --yy-mark-blue: rgba(120, 176, 240, 0.5);
+  --yy-mark-pink: rgba(240, 140, 175, 0.45);
+  --yy-mark-line: #b3541e;
+  --yy-mark-active: #185fa5;
+  --yy-mark-active-fg: #0c447c;
+}
+html[data-yy-paper='paper'] {
+  --yy-bg: #f8f5f0;
+  --yy-fg: #2b2622;
+  --yy-muted: #7a7268;
+  --yy-rule: #e2dbd0;
+  --yy-link: #1f5c8b;
+  --yy-code-bg: #efeae2;
+  --yy-sel: rgba(55, 138, 221, 0.2);
+  --yy-mark-yellow: rgba(245, 190, 70, 0.5);
+  --yy-mark-blue: rgba(110, 165, 225, 0.45);
+  --yy-mark-pink: rgba(230, 130, 160, 0.4);
+  --yy-mark-line: #a8542a;
+  --yy-mark-active: #1f5c8b;
+  --yy-mark-active-fg: #0c447c;
+}
+html[data-yy-paper='reed'] {
+  --yy-bg: #efe9dc;
+  --yy-fg: #3a332a;
+  --yy-muted: #857b6b;
+  --yy-rule: #d9d0bf;
+  --yy-link: #25618c;
+  --yy-code-bg: #e6dfd0;
+  --yy-sel: rgba(55, 138, 221, 0.2);
+  --yy-mark-yellow: rgba(240, 180, 60, 0.5);
+  --yy-mark-blue: rgba(105, 160, 220, 0.45);
+  --yy-mark-pink: rgba(225, 125, 155, 0.4);
+  --yy-mark-line: #9c4f27;
+  --yy-mark-active: #25618c;
+  --yy-mark-active-fg: #0c447c;
+}
+html[data-yy-paper='lead'] {
+  --yy-bg: #e6e6e3;
+  --yy-fg: #242424;
+  --yy-muted: #6f6f6c;
+  --yy-rule: #cfcfcb;
+  --yy-link: #1f5c8b;
+  --yy-code-bg: #dcdcd9;
+  --yy-sel: rgba(55, 138, 221, 0.2);
+  --yy-mark-yellow: rgba(240, 185, 60, 0.5);
+  --yy-mark-blue: rgba(105, 160, 220, 0.45);
+  --yy-mark-pink: rgba(225, 125, 155, 0.4);
+  --yy-mark-line: #99502a;
+  --yy-mark-active: #1f5c8b;
+  --yy-mark-active-fg: #0c447c;
+}
+html[data-yy-paper='night'] {
+  --yy-bg: #1a1613;
+  --yy-fg: #d8cfc2;
+  --yy-muted: #8f8578;
+  --yy-rule: #352f29;
+  --yy-link: #7baee8;
+  --yy-code-bg: #231f1b;
+  --yy-sel: rgba(123, 174, 232, 0.28);
+  --yy-mark-yellow: rgba(200, 140, 30, 0.45);
+  --yy-mark-blue: rgba(60, 110, 170, 0.45);
+  --yy-mark-pink: rgba(170, 70, 100, 0.45);
+  --yy-mark-line: #c98552;
+  --yy-mark-active: #7baee8;
+  --yy-mark-active-fg: #b5d4f4;
+}
+html[data-yy-paper='dark'] {
+  --yy-bg: #0e0e0f;
+  --yy-fg: #c9c9c9;
+  --yy-muted: #7c7c80;
+  --yy-rule: #2a2a2c;
+  --yy-link: #7baee8;
+  --yy-code-bg: #18181a;
+  --yy-sel: rgba(123, 174, 232, 0.28);
+  --yy-mark-yellow: rgba(190, 135, 30, 0.42);
+  --yy-mark-blue: rgba(55, 105, 165, 0.42);
+  --yy-mark-pink: rgba(160, 65, 95, 0.42);
+  --yy-mark-line: #c98552;
+  --yy-mark-active: #7baee8;
+  --yy-mark-active-fg: #b5d4f4;
+}
+
+/* ── 字体族 ───────────────────────────────────────────────────────── */
+html[data-yy-font='serif'] {
+  --yy-font: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', '宋体', serif;
+}
+html[data-yy-font='kai'] {
+  --yy-font: 'Kaiti SC', 'STKaiti', 'KaiTi', '楷体', 'Noto Serif SC', serif;
+}
+html[data-yy-font='sans'] {
+  --yy-font: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Source Han Sans SC', '黑体', sans-serif;
+}
+
+:root {
+  --yy-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace;
+}
